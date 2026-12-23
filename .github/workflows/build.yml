@@ -11,15 +11,18 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
-      - name: Install dependencies
+      - name: Install toolchain
         run: |
           sudo apt-get update
           sudo apt-get install -y git make bc bison flex libssl-dev libelf-dev \
             clang lld llvm gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
-            python3 zip toilet lolcat
+            python3 device-tree-compiler zip toilet lolcat
+          # Makefile kernel memanggil python2 untuk mkdtboimg
+          sudo ln -sf /usr/bin/python3 /usr/local/bin/python2
+          clang --version | head -1
+          aarch64-linux-gnu-gcc --version | head -1
+          python3 --version
 
       - name: Clean out directory
         run: rm -rf out
@@ -35,6 +38,29 @@ jobs:
           make O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 -j$(nproc) 2>&1 | tee out/build.log
           toilet -f future --filter border:metal "BUILD END" | lolcat
 
+      - name: Pack boot.img
+        if: success() && hashFiles('stock/ramdisk.cpio.gz') != ''
+        run: |
+          # FILL: cek lokasi mkbootimg.py di repo dengan: find . -name "mkbootimg*" -not -path "./.git/*"
+          # FILL: isi --cmdline, --base, --pagesize sesuai boot.img stok
+          python3 tools/mkbootimg/mkbootimg.py \
+            --kernel out/arch/arm64/boot/Image.gz-dtb \
+            --ramdisk stock/ramdisk.cpio.gz \
+            --base 0x00000000 \
+            --pagesize 4096 \
+            --cmdline "FILL" \
+            -o out/arch/arm64/boot/boot.img
+
+      - name: Error summary
+        if: failure()
+        run: |
+          {
+            echo "## Error lines"
+            echo '```'
+            grep -iE "error|fatal|not found|undefined|\*\*\*" out/build.log 2>/dev/null | head -60
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -42,6 +68,8 @@ jobs:
           name: kernel-output
           path: |
             out/arch/arm64/boot/Image*
+            out/arch/arm64/boot/dtbo.img
+            out/arch/arm64/boot/boot.img
             out/arch/arm64/boot/dts/**/*.dtb
             out/build.log
           if-no-files-found: warn
