@@ -2,11 +2,14 @@ name: Build Kernel
 
 on:
   workflow_dispatch:
-  description:
+  description: 
   discussion:
+    
   discussion_comment:
-  status:
+    
+  status: 
   workflow_run:
+    
 
 jobs:
   build:
@@ -70,7 +73,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: kernel-output
+          name: kernel-citrus
           path: |
             out/Image*
             out/dtbo.img
