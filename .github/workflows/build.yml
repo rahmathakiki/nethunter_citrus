@@ -3,13 +3,6 @@ name: Build Kernel
 on:
   workflow_dispatch:
     
-  discussion:
-    
-  discussion_comment:
-    
-  status: 
-  workflow_run:
-    
 
 jobs:
   build:
