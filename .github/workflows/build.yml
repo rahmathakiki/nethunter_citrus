@@ -2,6 +2,11 @@ name: Build Kernel
 
 on:
   workflow_dispatch:
+  description:
+  discussion:
+  discussion_comment:
+  status:
+  workflow_run:
 
 jobs:
   build:
@@ -67,9 +72,9 @@ jobs:
         with:
           name: kernel-output
           path: |
-            out/arch/arm64/boot/Image*
-            out/arch/arm64/boot/dtbo.img
-            out/arch/arm64/boot/boot.img
-            out/arch/arm64/boot/dts/**/*.dtb
+            out/Image*
+            out/dtbo.img
+            out/boot.img
+            out/dts/**/*.dtb
             out/build.log
           if-no-files-found: warn
