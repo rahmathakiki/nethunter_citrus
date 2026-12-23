@@ -2,8 +2,6 @@ name: Build Kernel
 
 on:
   workflow_dispatch:
-    
-    
 
 jobs:
   build:
@@ -17,14 +15,10 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y git make bc bison flex libssl-dev libelf-dev \
-            clang lld llvm gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
-            python3 device-tree-compiler zip toilet lolcat
-          # Makefile kernel memanggil python2 untuk mkdtboimg
+          sudo apt-get install -y git make bc bison flex libssl-dev libelf-dev clang lld llvm gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu python3 device-tree-compiler zip toilet lolcat
           sudo ln -sf /usr/bin/python3 /usr/local/bin/python2
           clang --version | head -1
           aarch64-linux-gnu-gcc --version | head -1
-          python3 --version
 
       - name: Clean out directory
         run: rm -rf out
@@ -40,18 +34,27 @@ jobs:
           make O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 -j$(nproc) Image dtbs 2>&1 | tee out/build.log
           toilet -f future --filter border:metal "BUILD END" | lolcat
 
-      - name: Pack boot.img
-        if: success() && hashFiles('stock/ramdisk.cpio.gz') != ''
+      - name: Pack boot.img and dtbo.img
         run: |
-          # FILL: cek lokasi mkbootimg.py di repo dengan: find . -name "mkbootimg*" -not -path "./.git/*"
-          # FILL: isi --cmdline, --base, --pagesize sesuai boot.img stok
-          python3 tools/mkbootimg/mkbootimg.py \
-            --kernel out/arch/arm64/boot/Image.gz-dtb \
-            --ramdisk stock/ramdisk.cpio.gz \
-            --base 0x00000000 \
-            --pagesize 4096 \
-            --cmdline "FILL" \
-            -o out/arch/arm64/boot/boot.img
+          set -euo pipefail
+          OUT=out/arch/arm64/boot
+          mkdir -p artifact
+          gzip -9 -n -c "$OUT/Image" > "$OUT/Image.gz"
+          python3 tools/pack_images.py boot \
+            --kernel "$OUT/Image.gz" \
+            --dtb "$OUT/dts/vendor/qcom/bengal.dtb" \
+            --template stock/boot_stock.img \
+            --out artifact/boot.img
+          mapfile -t OV < <(find out/arch/arm64/boot/dts -name "*.dtbo" | sort)
+          printf 'overlay: %s\n' "${OV[@]}"
+          python3 tools/pack_images.py dtbo --out artifact/dtbo.img "${OV[@]}"
+          ls -la artifact
+
+      - name: Stage build log
+        if: always()
+        run: |
+          mkdir -p artifact
+          cp -f out/build.log artifact/build.log 2>/dev/null || echo "no build.log"
 
       - name: Error summary
         if: failure()
@@ -67,11 +70,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: kernel-citrus
-          path: |
-            out/Image*
-            out/dtbo.img
-            out/boot.img
-            out/dts/**/*.dtb
-            out/build.log
+          name: kernel-output
+          path: artifact/*
           if-no-files-found: warn
