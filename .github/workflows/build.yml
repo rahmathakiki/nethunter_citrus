@@ -35,7 +35,7 @@ jobs:
           set -o pipefail
           mkdir -p out
           toilet -f future --filter border:metal "BUILD START" | lolcat
-          make O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 -j$(nproc) 2>&1 | tee out/build.log
+          make O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 -j$(nproc) Image dtbs 2>&1 | tee out/build.log
           toilet -f future --filter border:metal "BUILD END" | lolcat
 
       - name: Pack boot.img
