@@ -42,12 +42,9 @@ jobs:
           gzip -9 -n -c "$OUT/Image" > "$OUT/Image.gz"
           python3 tools/pack_images.py boot \
             --kernel "$OUT/Image.gz" \
-            --dtb "$OUT/dts/vendor/qcom/bengal.dtb" \
+            --dtb stock/stock.dtb \
             --template stock/boot_stock.img \
             --out artifact/boot.img
-          mapfile -t OV < <(find out/arch/arm64/boot/dts -name "*.dtbo" | sort)
-          printf 'overlay: %s\n' "${OV[@]}"
-          python3 tools/pack_images.py dtbo --out artifact/dtbo.img "${OV[@]}"
           ls -la artifact
 
       - name: Stage build log
